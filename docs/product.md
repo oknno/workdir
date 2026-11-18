@@ -8,7 +8,7 @@ departamento, CAPEX ou processos corporativos incorporadas ao produto.
 
 - Simplicidade e baixo consumo de recursos.
 - Operação local e offline; sistema de arquivos como fonte de verdade.
-- Configuração JSON, registros futuros em Markdown; sem banco de dados ou telemetria.
+- Configuração JSON, registros em Markdown; sem banco de dados ou telemetria.
 - Interface compacta, escura, monoespaçada, com estética de terminal e feedback textual.
 - Dependências mínimas e nenhuma estrutura de governança desnecessária.
 
@@ -49,10 +49,21 @@ um mês. Campos mínimos seguem o modo, com prévia relativa e resultado textual
 efetivo de criados/preservados, inclusive falhas parciais. Templates antigos mantêm
 a escolha operacional anterior, sem regravação ou migração automática.
 
-## MVP futuro
+## Sprint 03 — produtividade
 
-Pesquisa; resumos diários em Markdown; tags; navegação documental por datas;
-comandos internos simples; homologação e distribuição local.
+Pesquisa explícita, assíncrona e cancelável por nome, extensão, modificação,
+diretório/contexto e tags Markdown. Resumos pessoais em `resumo.md`, com contexto
+diário, data, edição textual, salvamento explícito, confirmação para criar a pasta
+e detecção de conflitos externos. Tags ficam no próprio Markdown. Navegação por
+dias e arquivos associados sem calendário complexo. Barra interna com oito
+comandos que reutilizam ações da interface. Hoje oferece acesso ao registro diário.
+
+MONTHLY não recebe estrutura diária. Consultar dias não cria arquivos/pastas.
+Não há hidratação automática na pesquisa ou no diário, indexação Office/PDF,
+índice permanente, serviço, comunicação externa própria ou dependências novas.
+
+Homologação adicional e distribuição pertencem à Sprint 04, não iniciada aqui.
+To-do, tarefas recorrentes, widget, gráficos e Codex Monitor ficam no backlog pós-MVP.
 
 Atalhos globais do Windows, monitoramento automático de arquivos, integração com
 aplicativos externos além da abertura explícita via shell do Windows, e inteligência

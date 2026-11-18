@@ -22,12 +22,16 @@ a solution permanece em formato `.sln`.
 | `CopyService` | Cópia sem sobrescrita e verificação de tamanho/SHA-256. |
 | `WorkspacePicker` / `DesktopActions` | Seletores nativos e confirmação; interfaces permitem testes sem interação manual. |
 | `MainViewModel` | Configuração do workspace e integração com o estado de organização. |
-| `OrganizationViewModel` | Estado das cinco áreas, histórico, prévias e confirmação das operações. |
+| `OrganizationViewModel` | Estado das sete áreas, histórico, prévias e confirmação das operações. |
 | `OrganizationViewModel.Operational` | Parte do mesmo viewmodel: formulários sob demanda, sugestão/prévia automática e ações rápidas. |
 | `OrganizationViewModel.Temporal` | Parte do mesmo viewmodel: seleção de modo, compatibilidade legada, campos de data/período e prévia relativa. |
 | `TemporalPaths` | Expansão dos quatro tokens temporais e compatibilidade com templates anteriores. |
+| `SearchService` / `SearchQuery` | Percurso explícito por metadados, filtros e leitura restrita de Markdown local para tags; cancelamento e limites. |
+| `JournalService` / `JournalSnapshot` | Consulta diária, versão SHA-256, validação de conteúdo, gravação parcial e publicação com preservação do conteúdo anterior. |
+| `MarkdownTags` / `InternalCommand` | Convenção de tags no Markdown e parser fechado dos oito comandos internos. |
+| `OrganizationViewModel.Productivity` | Pesquisa assíncrona com publicação no dispatcher, editor diário, navegação por dias e comandos da interface. |
 | `RelayCommand` / `AsyncRelayCommand` | Comandos simples, sem framework. |
-| `MainWindow` / `OrganizationView` | Shell visual e cinco áreas em XAML, sem regras de arquivos no code-behind. |
+| `MainWindow` / `OrganizationView` | Shell visual e sete áreas em XAML, sem regras de arquivos no code-behind. |
 
 ## Configuração
 
@@ -106,7 +110,8 @@ online. O padrão da API de cópia continua local; o fluxo simplificado permite
 Cloud Files online, avisa na prévia e só abre o stream após Salvar cópia. Abrir
 um arquivo online exige confirmação específica. Arquivo Offline sem tag conhecida
 continua bloqueado. O download é realizado pelo provedor do Windows, sujeito à
-sua disponibilidade. Não há cliente de rede próprio, watchers ou varredura recursiva.
+sua disponibilidade. Não há cliente de rede próprio ou watchers. A pesquisa da
+Sprint 03 faz varredura recursiva exclusivamente por comando explícito.
 A validação consulta
 metadados dos ancestrais necessários, inclusive acima do workspace.
 
@@ -141,6 +146,47 @@ o fechamento normal da janela. Não há cancelamento no meio da cópia.
 Configuração, listagem e criação de diretórios são síncronas; caminhos lentos ou
 pastas muito grandes podem atrasar a resposta. Não há tarefas periódicas.
 
+## Pesquisa e diário (Sprint 03)
+
+O percurso da pesquisa usa uma pilha de diretórios e leases de WorkspaceBoundary
+em cada nível e item. Não atravessa links, junctions, reparse points desconhecidos
+ou diretórios online. Um item inacessível é contabilizado sem interromper os demais.
+O escopo inicial inválido/inacessível é rejeitado. Nome, extensão e modificação
+usam metadados. Tags exigem todas as tags informadas, sem distinguir caixa; somente
+Markdown UTF-8 local até 2 MiB é lido, sem catálogo. O resultado limita-se a 5000
+itens e informa truncamento. Não há cache permanente ou indexação documental.
+Cancelamento é verificado por item e antes da publicação; troca de workspace
+cancela a consulta. ObservableCollections são atualizadas no dispatcher WPF.
+
+`WorkspaceBoundary.OpenLocalRead` abre com OPEN_REPARSE_POINT e OPEN_NO_RECALL,
+sem compartilhar escrita/exclusão, valida atributos/tag do próprio handle antes
+de ler e rejeita arquivos online. A mesma política serve à consulta do diário.
+Arquivos maiores, codificações inválidas e indisponibilidade recebem feedback;
+na pesquisa por tags são contabilizados como ignorados.
+
+`JournalService` resolve contexto/data por `TemporalPaths.Context`, recusa MONTHLY
+e preserva a compatibilidade diária legada. DAILY_FULL_MONTH não dispara geração
+mensal ao salvar diário: somente o caminho do registro selecionado é necessário.
+Consulta não escreve. O viewmodel conserva snapshot, conteúdo e SHA-256 da leitura;
+se os seletores divergirem do snapshot, salvar exige consulta do novo destino.
+Antes de trocar a edição por outra consulta, workspace ou fechamento, há confirmação
+de descarte. O editor simples contém o Markdown completo, incluindo as tags.
+
+Salvar recusa conteúdo vazio e apenas o esqueleto sem atividade/observação/tag.
+Criação de pasta diária é confirmada e delegada a DirectoryService. Um parcial
+exclusivo recebe UTF-8 e flush antes da publicação. Registro novo usa Move sem
+sobrescrita. Atualização verifica a versão antes e depois do staging, usa Replace
+atômico com backup exclusivo `.workdir-<GUID>.previous.md` e verifica os bytes do
+backup. Conflitos conhecidos impedem publicação e mantêm a edição; uma mudança
+externa na janela mínima entre a última verificação e Replace é preservada no
+backup e reportada para reconciliação manual, sem rollback automático destrutivo.
+Falhas mantêm o anterior e, se presente, o parcial. Backups não são removidos.
+Não há merge automático nem promessa de exclusão mútua com editores externos.
+
+O parser interno tem vocabulário fechado e não executa processos/scripts.
+A barra chama as mesmas propriedades e comandos usados pelos controles existentes.
+Não há atalhos globais, timers, serviços, banco de dados ou dependências adicionais.
+
 ## Testes
 
 Executável de testes sem pacotes, iniciado com `dotnet run`, usando arquivos
@@ -149,7 +195,7 @@ preservada. A extensão cobre persistência, planos, nomenclatura, limites,
 junctions reais, ACLs temporárias, bloqueios de arquivo, integridade e originais.
 
 Os testes de interface usam STA e dispatcher WPF, conferem bindings, navegação das
-cinco áreas e renderização das quatro colunas dos metadados. Capturas ficam em
+sete áreas e renderização das quatro colunas dos metadados originais. Capturas ficam em
 `artifacts/`, ignorado pelo Git. Confirmações e seleção de origem usam adaptadores
 simulados; a experiência dos diálogos nativos e aplicativos padrão exige homologação
 manual em Windows. Não há dependência de documentos reais ou do OneDrive nos testes.

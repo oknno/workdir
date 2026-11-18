@@ -9,6 +9,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
-        Closing += (_, e) => { if (viewModel.Organization?.IsBusy == true) e.Cancel = true; };
+        Closing += (_, e) =>
+        {
+            if (viewModel.Organization?.IsBusy == true || viewModel.Organization?.CanLeaveProductivity() == false) e.Cancel = true;
+            else viewModel.Organization?.CancelSearchCommand.Execute(null);
+        };
     }
 }

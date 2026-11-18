@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources><BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/></UserControl.Resources>
     <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <TabControl x:Name="NavigationTabs" IsEnabled="{Binding IsIdle}" SelectedIndex="{Binding SelectedSection, Mode=TwoWay}">
             <TabItem Header="_Hoje">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -16,6 +16,7 @@
                             <Button Content="Adicionar arquivo…" Command="{Binding AddFileCommand}"/>
                             <Button Content="Criar estrutura…" Command="{Binding ShowStructureCommand}"/>
                             <Button Content="Abrir pasta do dia" Command="{Binding OpenDayCommand}"/>
+                            <Button Content="Registro diário" Command="{Binding QuickJournalCommand}"/>
                         </WrapPanel>
                         <StackPanel Visibility="{Binding ShowOverview, Converter={StaticResource VisibleWhenTrue}}">
                         <TextBlock Text="&gt; pastas existentes do contexto atual" Foreground="#9CA9A1" Margin="0,12,0,0"/>
@@ -157,8 +158,70 @@
                                TextWrapping="Wrap" Foreground="#9CA9A1"/>
                 </StackPanel></ScrollViewer>
             </TabItem>
+            <TabItem Header="_Pesquisa">
+                <Grid Margin="0,6,0,0">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Nome completo ou parcial"/><TextBox Text="{Binding SearchName, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="Diretório/contexto relativo (vazio = workspace)"/>
+                        <DockPanel><Button Content="Usar contexto" Click="UseSearchContext" DockPanel.Dock="Right"/><TextBox Text="{Binding SearchDirectory, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
+                        <WrapPanel>
+                            <StackPanel Width="110"><TextBlock Text="Extensão"/><TextBox Text="{Binding SearchExtension, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                            <StackPanel Width="155"><TextBlock Text="Modificado desde"/><TextBox Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" ToolTip="AAAA-MM-DD, opcional"/></StackPanel>
+                            <StackPanel Width="155"><TextBlock Text="Até (inclusive)"/><TextBox Text="{Binding SearchThrough, UpdateSourceTrigger=PropertyChanged}" ToolTip="AAAA-MM-DD, opcional"/></StackPanel>
+                            <StackPanel Width="230"><TextBlock Text="Tags Markdown"/><TextBox Text="{Binding SearchTags, UpdateSourceTrigger=PropertyChanged}" ToolTip="#analise #relatorio — todas as tags"/></StackPanel>
+                        </WrapPanel>
+                        <WrapPanel><Button x:Name="SearchButton" Content="Pesquisar" Command="{Binding SearchCommand}"/><Button Content="Cancelar" Command="{Binding CancelSearchCommand}" IsEnabled="{Binding IsSearching}"/>
+                            <Button Content="Abrir seleção" Command="{Binding OpenSearchCommand}"/><Button Content="Abrir diretório" Command="{Binding OpenSearchDirectoryCommand}"/></WrapPanel>
+                        <TextBlock Text="Pesquisa explícita; datas AAAA-MM-DD. Tags leem apenas Markdown local até 2 MiB." Foreground="#9CA9A1"/>
+                    </StackPanel>
+                    <ListView Grid.Row="1" ItemsSource="{Binding SearchEntries}" SelectedItem="{Binding SelectedSearchEntry}" MouseDoubleClick="OpenSearchDoubleClick">
+                        <ListView.View><GridView>
+                            <GridViewColumn Header="Caminho relativo" Width="510"><GridViewColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding RelativePath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding RelativePath}"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+                            <GridViewColumn Header="Tipo" DisplayMemberBinding="{Binding Type}" Width="95"/>
+                            <GridViewColumn Header="Modificado" DisplayMemberBinding="{Binding Modified, StringFormat=yyyy-MM-dd HH:mm}" Width="160"/>
+                        </GridView></ListView.View>
+                    </ListView>
+                    <TextBlock Grid.Row="2" Text="{Binding SearchFeedback}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                </Grid>
+            </TabItem>
+            <TabItem Header="_Diário">
+                <Grid Margin="0,6,0,0">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="2*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Contexto diário (MONTHLY não aceita diário; legado mantém caminho diário existente)"/>
+                        <ListBox ItemsSource="{Binding Templates}" SelectedItem="{Binding JournalContext}" DisplayMemberPath="Name" Height="48" AutomationProperties.Name="Contexto do diário"/>
+                        <WrapPanel>
+                            <Button Content="Dia anterior" Command="{Binding PreviousDayCommand}"/>
+                            <TextBox Width="140" Text="{Binding JournalDate, UpdateSourceTrigger=PropertyChanged}" ToolTip="AAAA-MM-DD"/>
+                            <Button Content="Próximo dia" Command="{Binding NextDayCommand}"/>
+                            <Button Content="Consultar / recarregar" Command="{Binding LoadJournalCommand}"/>
+                            <Button Content="Novo registro" Command="{Binding NewJournalCommand}"/>
+                            <Button x:Name="SaveJournalButton" Content="Salvar resumo" Command="{Binding SaveJournalCommand}"/>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding JournalLocation}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <TextBox x:Name="JournalEditor" Grid.Row="1" Text="{Binding JournalText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Registro Markdown e tags"/>
+                    <WrapPanel Grid.Row="2"><TextBlock Text="Arquivos do dia" VerticalAlignment="Center"/><Button Content="Abrir seleção" Command="{Binding OpenJournalEntryCommand}"/><Button Content="Abrir pasta diária" Command="{Binding OpenJournalDirectoryCommand}"/></WrapPanel>
+                    <ListView Grid.Row="3" ItemsSource="{Binding JournalEntries}" SelectedItem="{Binding SelectedJournalEntry}" MouseDoubleClick="OpenJournalDoubleClick">
+                        <ListView.View><GridView>
+                            <GridViewColumn Header="Caminho relativo" Width="510"><GridViewColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding RelativePath}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding RelativePath}"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+                            <GridViewColumn Header="Tipo" Width="95" DisplayMemberBinding="{Binding Type}"/>
+                            <GridViewColumn Header="Tamanho" Width="100" DisplayMemberBinding="{Binding DisplaySize}"/>
+                        </GridView></ListView.View>
+                    </ListView>
+                </Grid>
+            </TabItem>
         </TabControl>
-        <ScrollViewer Grid.Row="1" MaxHeight="200" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+        <DockPanel Grid.Row="1" Margin="0,6,0,0" IsEnabled="{Binding IsIdle}">
+            <Button DockPanel.Dock="Right" Content="Executar" Command="{Binding ExecuteInternalCommand}"/>
+            <Button DockPanel.Dock="Right" Content="Ajuda" Click="CommandHelp"/>
+            <TextBlock DockPanel.Dock="Left" Text="&gt; " VerticalAlignment="Center"/>
+            <TextBox Text="{Binding CommandText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Comando interno">
+                <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding ExecuteInternalCommand}"/></TextBox.InputBindings>
+            </TextBox>
+        </DockPanel>
+        <ScrollViewer Grid.Row="2" MaxHeight="120" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
             <TextBlock Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
         </ScrollViewer>
     </Grid>

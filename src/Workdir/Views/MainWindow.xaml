@@ -104,7 +104,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <DockPanel><TextBlock Text="v0.2.2" DockPanel.Dock="Right" Foreground="#9CA9A1"/>
+        <DockPanel><TextBlock Text="v0.3.0" DockPanel.Dock="Right" Foreground="#9CA9A1"/>
             <TextBlock Text="WORKDIR" FontWeight="Bold" Foreground="#A3D6B5"/></DockPanel>
         <StackPanel Grid.Row="1" Margin="0,8,0,10" IsEnabled="{Binding Organization.IsIdle}">
             <TextBlock Text="&gt; workspace:" Foreground="#9CA9A1"/>

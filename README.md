@@ -6,6 +6,7 @@ ou telemetria. A Sprint 02 acrescenta templates, organização de diretórios,
 exploração e salvamento assistido por cópia. A adequação 02.1 simplifica a operação
 e distingue placeholders Cloud Files de redirecionamentos inseguros.
 A Sprint 02.2 acrescenta modos de geração temporal e resultado efetivo de criação.
+A Sprint 03 (v0.3.0) acrescenta Pesquisa, Diário Markdown, tags e comandos internos.
 
 ## Requisitos e execução
 
@@ -113,6 +114,49 @@ provedor recebem feedback e a origem permanece preservada. A aplicação não fa
 download próprio. Tags antigas/desconhecidas permanecem bloqueadas. Veja as
 limitações no [relatório da Sprint 02.1](docs/sprint-02-1-result.md).
 
+## Pesquisa, diário e comandos
+
+**Pesquisa** percorre o diretório relativo informado (vazio = workspace) somente
+após Pesquisar ou `buscar <termo>`. Combine nome parcial, extensão, datas de
+modificação inclusivas (`AAAA-MM-DD`) e tags (`#analise #relatorio`, todas exigidas).
+Usar contexto copia o destino do contexto selecionado em Hoje. A execução é
+assíncrona e cancelável. Resultados mostram caminhos relativos; duplo clique/Abrir
+seleção usa o aplicativo padrão, e Abrir diretório abre a pasta correspondente.
+Não há índice, watcher, leitura Office/PDF ou banco de dados. Somente a busca por
+tags lê Markdown UTF-8 local até 2 MiB. Arquivos online permanecem somente como
+metadados; pastas online não são percorridas. Falhas de acesso, links e itens
+ignorados aparecem na contagem. O limite é de 5000 resultados; refine os filtros.
+
+Em **Diário**, selecione um contexto diário e uma data, depois Consultar/recarregar.
+Dia anterior/Próximo dia consultam datas vizinhas. Nenhuma consulta cria pastas.
+MONTHLY é recusado; DAILY_ON_DEMAND e DAILY_FULL_MONTH usam o mesmo resolvedor
+temporal existente. Templates legados preservam seu caminho diário anterior.
+O diário salva somente o dia solicitado, sem disparar geração do mês completo.
+O botão Registro diário em Hoje abre a consulta de hoje para o contexto selecionado.
+
+Novo registro prepara `resumo.md` no editor textual com data e seções Atividades,
+Observações e Tags. Preencha o conteúdo e use Salvar resumo explicitamente.
+Tags são editadas diretamente no Markdown, sem catálogo separado. Se a pasta
+diária não existir, o aplicativo pede confirmação antes de criá-la. O resumo
+carregado e os arquivos associados são exibidos abaixo dos seletores. Se alterar
+data/contexto, consulte o novo dia antes de salvar. Edições pendentes exigem
+confirmação de descarte ao recarregar, navegar, trocar workspace ou fechar.
+
+O diário detecta alterações externas por SHA-256 e mantém o texto editado ao
+informar conflito. Copie/reconcilie esse texto antes de autorizar a recarga.
+Gravações usam um parcial com flush e publicação atômica; atualizações preservam
+os bytes anteriores em `.workdir-<GUID>.previous.md` na pasta diária. Backups e
+parciais de falha ficam disponíveis para recuperação manual, sem remoção automática.
+Uma alteração externa no intervalo mínimo da publicação é detectada no backup,
+preservada nele e informada como conflito, exigindo reconciliação manual. Markdown
+online deve ser disponibilizado localmente pelo usuário antes da consulta/edição.
+
+A barra inferior aceita `hoje`, `explorar`, `templates`, `temp`, `buscar <termo>`,
+`diario`, `dia <AAAA-MM-DD>` e `ajuda`. Use Enter ou Executar; Ajuda lista a sintaxe.
+Os comandos reutilizam a navegação e as ações da interface. `dia` consulta a data
+no contexto escolhido no Diário. Comandos inválidos mostram feedback textual.
+Não há shell, scripts, automação ou atalhos globais; os recursos têm acesso por mouse.
+
 ## Testes
 
 ```powershell
@@ -136,6 +180,7 @@ temporárias. Capturas da interface são gravadas em `artifacts/`, ignorado pelo
 - [Resultado e evidências da Sprint 02](docs/sprint-02-result.md)
 - [Resultado e evidências da Sprint 02.1](docs/sprint-02-1-result.md)
 - [Resultado e evidências da Sprint 02.2](docs/sprint-02-2-result.md)
+- [Resultado e evidências da Sprint 03](docs/sprint-03-result.md)
 
-Pesquisa avançada, diário, tags e comandos internos permanecem fora desta sprint.
+Produtividade avançada (to-do, recorrências, widget e gráficos) permanece no backlog pós-MVP.
 Distribuição self-contained Windows x64 será tratada na Sprint 04.

@@ -117,6 +117,23 @@ public sealed class WorkspaceBoundary
             throw new IOException("Arquivo somente online. Disponibilize-o localmente antes de copiar ou abrir.");
     }
 
+    // Validate and read the same handle. NO_RECALL and OPEN_REPARSE_POINT avoid implicit hydration/redirection.
+    public static FileStream OpenLocalRead(string path)
+    {
+        var handle = CreateFile(path, 0x80000000, 1, IntPtr.Zero, 3, 0x00300000, IntPtr.Zero);
+        try
+        {
+            if (handle.IsInvalid || !GetFileInformationByHandleEx(handle, 9, out var info, 8))
+                throw new IOException("Não foi possível abrir Markdown local.", new Win32Exception(Marshal.GetLastWin32Error()));
+            var attributes = (FileAttributes)info.Attributes;
+            var metadata = new PathMetadata(attributes, info.Tag, Classify(attributes, info.Tag));
+            if (metadata.IsUnsafe || metadata.IsOnlineOnly || (attributes & FileAttributes.Directory) != 0)
+                throw new IOException("Leitura de Markdown requer arquivo local, sem redirecionamentos.");
+            return new FileStream(handle, FileAccess.Read);
+        }
+        catch { handle.Dispose(); throw; }
+    }
+
     private sealed class PathLease : IDisposable
     {
         public List<SafeFileHandle> Handles { get; } = [];

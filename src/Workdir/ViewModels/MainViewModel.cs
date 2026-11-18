@@ -18,7 +18,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _picker = picker;
         Organization = organization;
         SelectWorkspaceCommand = new RelayCommand(SelectWorkspace);
-        ReloadCommand = new RelayCommand(() => { if (Organization?.IsBusy != true) Apply(_settings.Load()); });
+        ReloadCommand = new RelayCommand(() => { if (Organization?.IsBusy != true && Organization?.CanLeaveProductivity() != false) Apply(_settings.Load()); });
         Apply(_settings.Load());
     }
 
@@ -33,7 +33,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void SelectWorkspace()
     {
-        if (Organization?.IsBusy == true) return;
+        if (Organization?.IsBusy == true || Organization?.CanLeaveProductivity() == false) return;
         var path = _picker.Pick();
         if (path is null)
             _message = "Seleção cancelada. Configuração mantida.";

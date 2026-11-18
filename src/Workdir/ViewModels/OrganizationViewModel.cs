@@ -40,6 +40,7 @@ public sealed partial class OrganizationViewModel : INotifyPropertyChanged
         _templates = templates;
         _optionsService = options;
         _desktop = desktop;
+        InitializeProductivity();
         NewTemplateCommand = Command(NewTemplate);
         SaveTemplateCommand = Command(SaveTemplate);
         PreviewMonthCommand = Command(() => PrepareDirectories(daily: false));
@@ -145,6 +146,7 @@ public sealed partial class OrganizationViewModel : INotifyPropertyChanged
 
     public void SetWorkspace(string? workspace)
     {
+        ResetProductivity();
         _workspace = workspace;
         _history.Clear();
         _currentDirectory = "";
