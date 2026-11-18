@@ -138,6 +138,9 @@ internal static class Program
                 Check(File.ReadAllBytes(document).SequenceEqual(before));
                 Check(Directory.GetFileSystemEntries(workspace).SequenceEqual(new[] { document }));
             });
+            Sprint02Tests.Run(Path.Combine(root, "sprint02"), Test);
+            Sprint021Tests.Run(Path.Combine(root, "sprint021"), Test);
+            DailyStructureTests.Run(Path.Combine(root, "daily-separation"), Test);
         }
         finally
         {

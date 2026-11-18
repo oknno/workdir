@@ -1,0 +1,156 @@
+<UserControl x:Class="Workdir.Views.OrganizationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources><BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/></UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <TabControl x:Name="NavigationTabs" IsEnabled="{Binding IsIdle}" SelectedIndex="{Binding SelectedSection, Mode=TwoWay}">
+            <TabItem Header="_Hoje">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,8,8,0">
+                        <TextBlock Text="{Binding CurrentDate}" Foreground="#A3D6B5"/>
+                        <TextBlock Text="&gt; contexto de trabalho" Margin="0,8,0,0"/>
+                        <ListBox x:Name="ContextList" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
+                                 DisplayMemberPath="Name" Height="52" AutomationProperties.Name="Contextos de trabalho"/>
+                        <WrapPanel>
+                            <Button Content="Adicionar arquivo…" Command="{Binding AddFileCommand}"/>
+                            <Button Content="Criar estrutura…" Command="{Binding ShowStructureCommand}"/>
+                            <Button Content="Abrir pasta do dia" Command="{Binding OpenDayCommand}"/>
+                        </WrapPanel>
+                        <StackPanel Visibility="{Binding ShowOverview, Converter={StaticResource VisibleWhenTrue}}">
+                        <TextBlock Text="&gt; pastas existentes do contexto atual" Foreground="#9CA9A1" Margin="0,12,0,0"/>
+                        <ListBox ItemsSource="{Binding RelevantDirectories}" SelectedItem="{Binding SelectedRelevantDirectory}" MaxHeight="100"/>
+                        <Button Content="Abrir pasta selecionada" Command="{Binding OpenRelevantCommand}" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding ShowStructure, Converter={StaticResource VisibleWhenTrue}}" Margin="0,12,0,0">
+                        <TextBlock Text="&gt; criar estrutura" Foreground="#A3D6B5"/>
+                        <WrapPanel>
+                            <StackPanel Width="140"><TextBlock Text="Mês (AAAA-MM)"/><TextBox Text="{Binding ContextMonth, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                            <Button Content="Prévia _mensal" Command="{Binding PreviewMonthCommand}" VerticalAlignment="Bottom"/>
+                            <StackPanel Width="155"><TextBlock Text="Data (AAAA-MM-DD)"/><TextBox Text="{Binding ContextDate, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                            <Button Content="Prévia _diária" Command="{Binding PreviewDayCommand}" VerticalAlignment="Bottom"/>
+                            <Button Content="Criar diretórios…" Command="{Binding CreateDirectoriesCommand}" VerticalAlignment="Bottom"/>
+                        </WrapPanel>
+                        <TextBox Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="150" VerticalScrollBarVisibility="Auto"/>
+                        <Button Content="Fechar formulário" Command="{Binding CloseFormCommand}" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding ShowSaving, Converter={StaticResource VisibleWhenTrue}}" Margin="0,12,0,0">
+                        <TextBlock Text="&gt; salvamento assistido — cópia" Foreground="#A3D6B5"/>
+                        <DockPanel><Button Content="Selecionar _origem…" DockPanel.Dock="Right" Command="{Binding ChooseSourceCommand}"/>
+                            <TextBox Text="{Binding Source, Mode=OneWay}" IsReadOnly="True" AutomationProperties.Name="Arquivo de origem"/></DockPanel>
+                        <TextBlock Text="Destino relativo (vazio = raiz; diretório deve existir)"/>
+                        <DockPanel><Button Content="Escolher pasta…" Command="{Binding PickCopyDestinationCommand}" DockPanel.Dock="Right"/>
+                            <TextBox Text="{Binding Destination, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Destino relativo"/></DockPanel>
+                        <TextBlock Text="Data (AAAA-MM-DD)"/><TextBox Text="{Binding ContextDate, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel><TextBlock Text="Assunto / contexto"/><TextBox Text="{Binding Subject, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                            <StackPanel Grid.Column="1"><TextBlock Text="Descrição (opcional)"/><TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                        </Grid>
+                        <TextBlock Text="Nome editável — preserve a extensão original"/>
+                        <TextBox Text="{Binding FileName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nome final do documento"/>
+                        <Button Content="Restaurar nome sugerido" Command="{Binding ResetSuggestedNameCommand}" HorizontalAlignment="Left"
+                                Visibility="{Binding NameWasEdited, Converter={StaticResource VisibleWhenTrue}}"/>
+                        <TextBox Text="{Binding LiveCopyPreview, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MinHeight="65"/>
+                        <WrapPanel><Button Content="Salvar cópia" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}"/>
+                            <Button Content="Fechar formulário" Command="{Binding CloseFormCommand}"/></WrapPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="_Templates">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"><Grid Margin="0,8,8,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,10,0">
+                        <ListBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" DisplayMemberPath="Name" Height="260"/>
+                        <Button Content="Novo template" Command="{Binding NewTemplateCommand}"/>
+                        <Button Content="Recarregar JSON local" Command="{Binding ReloadLocalCommand}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Nome"/><TextBox Text="{Binding TemplateName, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="Destino relativo ao workspace"/>
+                        <DockPanel><Button Content="Escolher pasta…" Command="{Binding PickTemplateDestinationCommand}" DockPanel.Dock="Right"/>
+                            <TextBox Text="{Binding TemplateDestination, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
+                        <TextBlock Text="Padrão temporal relativo (vazio = sem período)"/>
+                        <TextBox Text="{Binding TemporalPattern, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="Tokens: {year}, {month}, {month_name}, {date}" Foreground="#9CA9A1"/>
+                        <TextBlock Text="Idioma dos meses (ex.: pt-BR, en-US, es-ES)"/><TextBox Text="{Binding MonthCulture, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="Subpasta para dias (opcional, ex.: Diario)"/><TextBox Text="{Binding DailyDirectory, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="Subdiretórios relativos — um por linha; níveis com \"/>
+                        <TextBox Text="{Binding Subdirectories, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="180"
+                                 VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
+                        <Button Content="Salvar template" Command="{Binding SaveTemplateCommand}" HorizontalAlignment="Left"/>
+                        <TextBlock Text="Salvar o template não cria nem reorganiza pastas. Utilize Hoje para preparar e confirmar uma estrutura. Exemplo temporal: {year}/Fechamento-{month_name}."
+                                   TextWrapping="Wrap" Foreground="#9CA9A1" Margin="0,8"/>
+                    </StackPanel>
+                </Grid></ScrollViewer>
+            </TabItem>
+            <TabItem Header="_Explorar">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Caminho relativo (vazio = raiz)"/>
+                        <DockPanel><Button Content="Ir / atualizar" Command="{Binding BrowseCommand}" DockPanel.Dock="Right"/>
+                            <TextBox Text="{Binding BrowsePath, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
+                        <TextBlock Text="{Binding CurrentDirectory}" Margin="0,4"/>
+                        <WrapPanel><Button Content="Anterior" Command="{Binding BackCommand}"/>
+                            <Button Content="Pasta acima" Command="{Binding ParentCommand}"/>
+                            <Button Content="Abrir seleção" Command="{Binding OpenEntryCommand}"/>
+                            <Button Content="Abrir no Explorador" Command="{Binding OpenExplorerCommand}"/>
+                            <Button Content="Usar pasta como destino" Command="{Binding DestinationHereCommand}"/></WrapPanel>
+                    </StackPanel>
+                    <ListView Grid.Row="1" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" Margin="0,6" MouseDoubleClick="OpenEntryDoubleClick">
+                        <ListView.View><GridView>
+                            <GridViewColumn Header="Nome" Width="300"><GridViewColumn.CellTemplate><DataTemplate>
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Name}"/>
+                            </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+                            <GridViewColumn Header="Tipo" DisplayMemberBinding="{Binding Type}" Width="135"/>
+                            <GridViewColumn Header="Tamanho" DisplayMemberBinding="{Binding DisplaySize}" Width="100"/>
+                            <GridViewColumn Header="Modificado" DisplayMemberBinding="{Binding Modified, StringFormat=yyyy-MM-dd HH:mm}" Width="160"/>
+                        </GridView></ListView.View>
+                    </ListView>
+                    <TextBlock Grid.Row="2" Text="Listagem sob demanda, sem recursão. Links são bloqueados nas operações. Arquivos somente online não são abertos automaticamente."
+                               TextWrapping="Wrap" Foreground="#9CA9A1"/>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Te_mporário">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Configure uma pasta existente em Configurações. Os originais permanecem nesta área." TextWrapping="Wrap"/>
+                        <WrapPanel Margin="0,8"><Button Content="Atualizar arquivos" Command="{Binding RefreshTemporaryCommand}"/>
+                            <Button Content="Selecionar como origem" Command="{Binding UseTemporaryCommand}"/></WrapPanel>
+                    </StackPanel>
+                    <ListView Grid.Row="1" ItemsSource="{Binding TemporaryEntries}" SelectedItem="{Binding SelectedTemporaryEntry}" MouseDoubleClick="UseTemporaryDoubleClick">
+                        <ListView.View><GridView>
+                            <GridViewColumn Header="Nome" Width="300"><GridViewColumn.CellTemplate><DataTemplate>
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Name}"/>
+                            </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+                            <GridViewColumn Header="Tipo" DisplayMemberBinding="{Binding Type}" Width="135"/>
+                            <GridViewColumn Header="Tamanho" DisplayMemberBinding="{Binding DisplaySize}" Width="100"/>
+                            <GridViewColumn Header="Modificado" DisplayMemberBinding="{Binding Modified, StringFormat=yyyy-MM-dd HH:mm}" Width="160"/>
+                        </GridView></ListView.View>
+                    </ListView>
+                </Grid>
+            </TabItem>
+            <TabItem Header="_Configurações">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,8,8,0">
+                    <TextBlock Text="&gt; preferências locais" Foreground="#A3D6B5"/>
+                    <TextBlock Text="Área temporária: subdiretório relativo existente (vazio = desativada)" Margin="0,8,0,0"/>
+                    <DockPanel><Button Content="Escolher pasta…" Command="{Binding PickTemporaryCommand}" DockPanel.Dock="Right"/>
+                        <TextBox Text="{Binding TemporaryPath, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
+                    <TextBlock Text="A área temporária fica associada ao workspace selecionado." Foreground="#9CA9A1"/>
+                    <TextBlock Text="Padrão de nomenclatura (sem extensão)" Margin="0,14,0,0"/>
+                    <TextBox Text="{Binding NamingPattern, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="Tokens: {date} e {subject} obrigatórios; {description} opcional. Data ISO 8601."
+                               TextWrapping="Wrap" Foreground="#9CA9A1"/>
+                    <WrapPanel Margin="0,10"><Button Content="Salvar preferências" Command="{Binding SaveOptionsCommand}"/>
+                        <Button Content="Recarregar JSON local" Command="{Binding ReloadLocalCommand}"/></WrapPanel>
+                    <TextBlock Text="Selecione ou altere o workspace pelos controles acima. Templates e preferências são armazenados somente no diretório local de configuração do Workdir."
+                               TextWrapping="Wrap" Foreground="#9CA9A1"/>
+                </StackPanel></ScrollViewer>
+            </TabItem>
+        </TabControl>
+        <TextBlock Grid.Row="1" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,10,0,0"
+                   AutomationProperties.LiveSetting="Polite"/>
+    </Grid>
+</UserControl>
