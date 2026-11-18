@@ -9,3 +9,6 @@ TestResults/
 artifacts/
 .local/
 settings.json
+templates.json
+organization.json
+.workdir-*.partial

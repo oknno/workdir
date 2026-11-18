@@ -2,7 +2,9 @@
 
 Ferramenta desktop pessoal para produtividade e organização documental. Genérica,
 local e offline, com o sistema de arquivos como fonte de verdade, sem banco de dados
-ou telemetria. A Sprint 01 entrega somente a fundação e a configuração de workspace.
+ou telemetria. A Sprint 02 acrescenta templates, organização de diretórios,
+exploração e salvamento assistido por cópia. A adequação 02.1 simplifica a operação
+e distingue placeholders Cloud Files de redirecionamentos inseguros.
 
 ## Requisitos e execução
 
@@ -25,10 +27,75 @@ Selecione um diretório existente pelo botão **Selecionar workspace** ou `Ctrl+
 `Tab`, `Shift+Tab`, `Enter` e `Espaço` permitem navegar e acionar os controles.
 O caminho exibido pode ser selecionado e copiado.
 
-O aplicativo grava apenas `%LOCALAPPDATA%\Workdir\settings.json`, após uma seleção
-confirmada. Não cria pastas nem lê ou modifica documentos no workspace.
-Cancelar mantém a configuração. Erros de leitura, JSON inválido, diretório ausente
-e falhas de gravação recebem feedback textual; uma nova seleção permite recuperar.
+## Organização de arquivos
+
+1. Em **Templates**, use Novo template, informe nome, destino relativo e uma
+   subpasta por linha. Escolha o destino visualmente ou informe um caminho relativo.
+   Configure o padrão temporal, idioma dos meses e subpasta diária, se desejado.
+   Salvar um template não cria nem reorganiza pastas existentes.
+2. **Hoje** exibe a data atual, contextos e pastas relevantes existentes. Use
+   **Criar estrutura** para exibir o formulário. Informe o mês `AAAA-MM` ou a data
+   `AAAA-MM-DD`, prepare a prévia e use Criar diretórios. A confirmação mostra os
+   caminhos completos, incluindo pais necessários. Pastas existentes são preservadas.
+   Com padrão temporal vazio, a prévia mensal usa o destino base. A diária acrescenta
+   somente a data solicitada, sem gerar os outros dias do mês. Subdiretórios do
+   template são aplicados somente na criação mensal, nunca replicados no dia.
+3. **Explorar** carrega o diretório atual ao entrar na área; Ir/atualizar mantém
+   a atualização manual. Abra itens com duplo clique ou Abrir seleção;
+   Anterior percorre o histórico e Pasta acima
+   sobe um nível. Arquivos abrem no aplicativo padrão; Abrir no Explorador usa
+   a pasta atual. Usar pasta como destino prepara o destino do salvamento em Hoje.
+4. Em **Configurações**, informe um subdiretório temporário existente dentro do
+   workspace e salve; há também seletor visual. Ele fica associado ao workspace
+   atual. Vazio desativa a área. **Temporário** carrega ao entrar; duplo clique
+   seleciona a origem e abre o formulário de salvamento em Hoje.
+5. Em **Hoje**, use **Adicionar arquivo** para selecionar uma origem. O formulário
+   aparece somente quando solicitado. Escolha um destino existente (vazio = raiz),
+   data, assunto e descrição opcional. O nome sugerido e a prévia são atualizados
+   automaticamente. Use somente **Salvar cópia**, habilitado para dados válidos.
+   Não há segunda confirmação para salvar. Uma edição manual do nome permanece
+   intacta; **Restaurar nome sugerido** autoriza substituí-la pela sugestão atual.
+
+O padrão temporal aceita somente `{year}`, `{month}`, `{month_name}` e `{date}`.
+Exemplos: `{year}/{month}`, `{year}/{year}-{month}` e
+`{year}/Fechamento-{month_name}`. O idioma usa um identificador como `pt-BR`, `en-US`
+ou `es-ES`. A subpasta diária é relativa ao período e recebe a data ISO ao final,
+por exemplo `Diario/2026-11-18`. Ela também aceita os mesmos quatro tokens.
+Templates JSON antigos continuam funcionando: `Monthly: true` equivale a
+`{year}-{month}`; `false`, a nenhum período. Nenhuma pasta física é migrada.
+
+O padrão inicial é `{date}_{subject}_{description}`; o resultado inclui a extensão
+original. Acentos e caracteres incompatíveis são normalizados na sugestão. Nomes
+editados precisam manter a extensão original, inclusive sua caixa. Conflitos
+recebem sugestões como `_R02`; ao editar o nome, a prévia se atualiza. O padrão
+pode ser alterado em Configurações, sem alterar o código. `{date}` e `{subject}`
+são obrigatórios; `{description}` é opcional. Os tokens não incluem a extensão.
+
+Cada edição relevante revalida a prévia; nome manual não é sobrescrito. Uma
+confirmação adicional precede somente a criação de diretórios. A cópia mantém a
+origem e valida tamanho e SHA-256 antes de
+publicar o nome final. Nenhum documento existente é sobrescrito, movido ou excluído.
+Em falhas após o início da gravação, um `.workdir-*.partial` pode permanecer no
+destino; o aplicativo informa o caminho e não remove esse arquivo automaticamente.
+
+As configurações ficam em `%LOCALAPPDATA%\Workdir\`: `settings.json` (workspace),
+`templates.json` e `organization.json` (nomenclatura e temporário). JSON inválido
+recebe feedback textual e é preservado. Templates corrompidos precisam ser
+corrigidos nesse arquivo antes de novas edições; preferências podem ser salvas
+explicitamente pela tela. F5 relê o workspace e limpa o estado de navegação/cópia;
+Recarregar JSON local relê templates e preferências. Não há varredura na abertura.
+
+As listas mostram tamanhos em B, KB, MB e GB e nomes truncados com nome completo
+no tooltip. Arquivos de bloqueio do Office iniciados por `~$` são ocultados,
+sem exclusão. Não há varredura recursiva ao entrar nas áreas.
+
+Links simbólicos, junctions e tags reparse desconhecidas são bloqueados. Placeholders
+Cloud Files conhecidos exibem metadados e disponibilidade sem leitura de conteúdo.
+Quando a origem está online, a prévia avisa que **Salvar cópia** autoriza o download
+pelo Windows; ao abrir um arquivo online há confirmação específica. Falhas do
+provedor recebem feedback e a origem permanece preservada. A aplicação não faz
+download próprio. Tags antigas/desconhecidas permanecem bloqueadas. Veja as
+limitações no [relatório da Sprint 02.1](docs/sprint-02-1-result.md).
 
 ## Testes
 
@@ -41,6 +108,8 @@ O projeto de testes é um executável sem dependências externas, com código de
 0 no sucesso e 1 na falha. **`dotnet test` não executa esta suíte.** Os testes usam
 somente dados fictícios sob uma pasta temporária exclusiva e abrem brevemente uma
 janela WPF; precisam de sessão Windows com desktop disponível.
+Os novos testes também usam ACLs e junctions exclusivamente em suas pastas
+temporárias. Capturas da interface são gravadas em `artifacts/`, ignorado pelo Git.
 
 ## Documentação
 
@@ -48,7 +117,8 @@ janela WPF; precisam de sessão Windows com desktop disponível.
 - [Arquitetura](docs/architecture.md)
 - [Roadmap de quatro sprints](docs/roadmap.md)
 - [Resultado e evidências da Sprint 01](docs/sprint-01-result.md)
+- [Resultado e evidências da Sprint 02](docs/sprint-02-result.md)
+- [Resultado e evidências da Sprint 02.1](docs/sprint-02-1-result.md)
 
-Templates, criação de diretórios, salvamento de documentos, pesquisa, diário, tags
-e comandos internos ainda não estão implementados. Distribuição self-contained
-Windows x64 será tratada na Sprint 04.
+Pesquisa avançada, diário, tags e comandos internos permanecem fora desta sprint.
+Distribuição self-contained Windows x64 será tratada na Sprint 04.

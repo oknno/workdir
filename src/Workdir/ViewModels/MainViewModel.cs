@@ -12,12 +12,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _message = "";
     private bool _isReady;
 
-    public MainViewModel(SettingsService settings, IWorkspacePicker picker)
+    public MainViewModel(SettingsService settings, IWorkspacePicker picker, OrganizationViewModel? organization = null)
     {
         _settings = settings;
         _picker = picker;
+        Organization = organization;
         SelectWorkspaceCommand = new RelayCommand(SelectWorkspace);
-        ReloadCommand = new RelayCommand(() => Apply(_settings.Load()));
+        ReloadCommand = new RelayCommand(() => { if (Organization?.IsBusy != true) Apply(_settings.Load()); });
         Apply(_settings.Load());
     }
 
@@ -25,12 +26,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string Message => _message;
     public string Status => _isReady ? "READY" : "CONFIGURAÇÃO NECESSÁRIA";
     public string Today => DateTime.Today.ToString("yyyy-MM-dd");
+    public OrganizationViewModel? Organization { get; }
     public ICommand SelectWorkspaceCommand { get; }
     public ICommand ReloadCommand { get; }
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private void SelectWorkspace()
     {
+        if (Organization?.IsBusy == true) return;
         var path = _picker.Pick();
         if (path is null)
             _message = "Seleção cancelada. Configuração mantida.";
@@ -49,6 +52,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _workspacePath = result.WorkspacePath;
         _message = result.Message;
         _isReady = result.IsReady;
+        Organization?.SetWorkspace(result.IsReady ? result.WorkspacePath : null);
         Notify();
     }
 

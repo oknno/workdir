@@ -1,4 +1,5 @@
 using System.Windows;
+using System.IO;
 using Workdir.Services;
 using Workdir.ViewModels;
 using Workdir.Views;
@@ -11,7 +12,10 @@ public partial class App : Application
     {
         base.OnStartup(e);
         var settings = new SettingsService(SettingsService.DefaultFilePath);
-        MainWindow = new MainWindow(new MainViewModel(settings, new WorkspacePicker()));
+        var local = Path.GetDirectoryName(SettingsService.DefaultFilePath)!;
+        var organization = new OrganizationViewModel(new TemplateService(Path.Combine(local, "templates.json")),
+            new OrganizationOptionsService(Path.Combine(local, "organization.json")), new DesktopActions());
+        MainWindow = new MainWindow(new MainViewModel(settings, new WorkspacePicker(), organization));
         MainWindow.Show();
     }
 }
