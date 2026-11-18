@@ -44,6 +44,7 @@ public sealed partial class OrganizationViewModel : INotifyPropertyChanged
         SaveTemplateCommand = Command(SaveTemplate);
         PreviewMonthCommand = Command(() => PrepareDirectories(daily: false));
         PreviewDayCommand = Command(() => PrepareDirectories(daily: true));
+        PreviewStructureCommand = Command(PrepareSelectedDirectories);
         CreateDirectoriesCommand = Command(ConfirmDirectories);
         BrowseCommand = Command(() => Navigate(BrowsePath));
         BackCommand = Command(Back);
@@ -59,7 +60,7 @@ public sealed partial class OrganizationViewModel : INotifyPropertyChanged
         ConfirmCopyCommand = new AsyncRelayCommand(() => ConfirmCopyAsync());
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanSave);
         AddFileCommand = Command(() => { ActiveForm = 1; var path = _desktop.PickSource(); if (path is not null) Source = path; });
-        ShowStructureCommand = Command(() => { ActiveForm = 2; PrepareDirectories(daily: true); });
+        ShowStructureCommand = Command(() => { ActiveForm = 2; PrepareSelectedDirectories(); });
         CloseFormCommand = Command(() => ActiveForm = 0);
         OpenDayCommand = Command(() => _explorer.Open(Workspace(), DayPath()));
         OpenRelevantCommand = Command(() => _explorer.Open(Workspace(), SelectedRelevantDirectory ?? throw new IOException("Selecione uma pasta.")));
@@ -92,10 +93,12 @@ public sealed partial class OrganizationViewModel : INotifyPropertyChanged
             TemporalPattern = value.TemporalPattern ?? (value.Monthly ? "{year}-{month}" : "");
             DailyDirectory = value.DailyDirectory;
             MonthCulture = value.MonthCulture;
+            TemplateMode = CreationModes.First(choice => choice.Value == value.CreationMode);
             Subject = value.Name;
             // The destination must already exist before a copy can be confirmed.
             Destination = value.Destination;
             if (RelevantDirectories.LastOrDefault() is { } existing) Destination = existing;
+            NotifyAll();
         }
     }
 
@@ -196,6 +199,7 @@ public sealed partial class OrganizationViewModel : INotifyPropertyChanged
         _editingName = null;
         TemplateName = TemplateDestination = Subdirectories = "";
         Monthly = true;
+        TemplateMode = CreationModes.First(choice => choice.Value == TemporalCreationMode.MONTHLY);
         TemporalPattern = "{year}-{month}";
         DailyDirectory = "";
         MonthCulture = "pt-BR";
@@ -206,7 +210,7 @@ public sealed partial class OrganizationViewModel : INotifyPropertyChanged
     {
         var template = new DirectoryTemplate(TemplateName.Trim(), TemplateDestination.Trim(),
             Subdirectories.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), Monthly,
-            TemporalPattern, DailyDirectory, MonthCulture);
+            TemporalPattern, DailyDirectory, MonthCulture, TemplateMode.Value);
         _templates.Save(template, _editingName);
         Templates.Clear();
         foreach (var item in _templates.Load()) Templates.Add(item);
@@ -225,9 +229,7 @@ public sealed partial class OrganizationViewModel : INotifyPropertyChanged
         var date = daily ? Date() : DateTime.TryParseExact(ContextMonth, "yyyy-MM", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var month) ? month : throw new IOException("Mês inválido. Use AAAA-MM.");
         _directoryPlan = _directories.Preview(Workspace(), SelectedTemplate ?? throw new IOException("Selecione um template."), date, daily);
-        _preview = "DIRETÓRIOS — existentes serão preservados:\n"
-            + string.Join("\n", _directoryPlan.RelativeDirectories.Select(p => Path.Combine(_directoryPlan.Workspace, p)));
-        _message = "Confira a prévia e confirme a criação. Nenhuma alteração realizada ainda.";
+        SetDirectoryPreview(_directoryPlan);
     }
 
     private void ConfirmDirectories()
@@ -235,11 +237,13 @@ public sealed partial class OrganizationViewModel : INotifyPropertyChanged
         var plan = _directoryPlan ?? throw new IOException("Prepare uma prévia de diretórios antes de confirmar.");
         if (!_desktop.Confirm("Criar diretórios", _preview + "\n\nCriar somente estes diretórios?"))
         { _message = "Criação cancelada. Nenhuma alteração realizada."; return; }
-        _directories.Create(plan);
-        Destination = plan.TargetDirectory!;
-        _message = "Estrutura disponível. Diretórios e conteúdo existentes foram preservados.";
+        DirectoryCreationResult result;
+        try { result = _directories.Create(plan); }
+        catch (DirectoryCreationException ex) { result = ex.Result; }
         Invalidate();
+        if (result.Succeeded) Destination = plan.TargetDirectory!;
         RefreshRelevantDirectories();
+        _message = result.Feedback;
     }
 
     private void Navigate(string relative)

@@ -39,6 +39,8 @@ public sealed class TemplateService(string filePath)
             || template.Subdirectories is null || template.Subdirectories.Length > 200)
             throw new InvalidDataException("Template inválido: informe nome e até 200 subdiretórios.");
         WorkspaceBoundary.ValidateRelative(template.Destination, allowRoot: false);
+        if (template.CreationMode is { } mode && !Enum.IsDefined(mode))
+            throw new InvalidDataException("Modo de criação desconhecido.");
         foreach (var directory in template.Subdirectories)
             WorkspaceBoundary.ValidateRelative(directory, allowRoot: false);
         _ = TemporalPaths.Context(template, new DateTime(2026, 3, 18), daily: true);

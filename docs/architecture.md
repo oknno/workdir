@@ -24,6 +24,7 @@ a solution permanece em formato `.sln`.
 | `MainViewModel` | Configuração do workspace e integração com o estado de organização. |
 | `OrganizationViewModel` | Estado das cinco áreas, histórico, prévias e confirmação das operações. |
 | `OrganizationViewModel.Operational` | Parte do mesmo viewmodel: formulários sob demanda, sugestão/prévia automática e ações rápidas. |
+| `OrganizationViewModel.Temporal` | Parte do mesmo viewmodel: seleção de modo, compatibilidade legada, campos de data/período e prévia relativa. |
 | `TemporalPaths` | Expansão dos quatro tokens temporais e compatibilidade com templates anteriores. |
 | `RelayCommand` / `AsyncRelayCommand` | Comandos simples, sem framework. |
 | `MainWindow` / `OrganizationView` | Shell visual e cinco áreas em XAML, sem regras de arquivos no code-behind. |
@@ -34,7 +35,7 @@ a solution permanece em formato `.sln`.
 `Workdir`, sem caminhos de máquina fixos:
 
 - `settings.json`: workspace, compatível com a Sprint 01.
-- `templates.json`: lista de nome, destino relativo, subdiretórios e agrupamento mensal.
+- `templates.json`: nome, destino relativo, subdiretórios, padrão temporal e modo de criação opcional.
 - `organization.json`: padrão de nomenclatura e caminho temporário relativo associado ao workspace.
 
 Arquivos ausentes usam o estado inicial sem criar conteúdo automaticamente.
@@ -58,6 +59,27 @@ A prévia expande todos os pais necessários, elimina duplicados e limita o plan
 a 2.000 diretórios. Criar estruturas revalida o plano e preserva diretórios existentes.
 Não há rollback destrutivo: em falha intermediária, pastas já criadas permanecem.
 
+`CreationMode` opcional aceita `MONTHLY`, `DAILY_ON_DEMAND` e `DAILY_FULL_MONTH`.
+Ausente/nulo mantém a operação mensal/diária escolhida pelo usuário, inicialmente
+diária como no fluxo anterior. Carregar não altera o JSON. Novos templates começam
+com `MONTHLY` no editor; o modo só é persistido ao salvar explicitamente.
+O modo determina a operação; `Monthly` continua sendo a compatibilidade do padrão
+de caminhos quando `TemporalPattern` está ausente, sem mudar sua semântica anterior.
+
+O mês completo usa `DateTime.DaysInMonth` e gera cada dia corrido, pelo mesmo
+resolvedor `TemporalPaths.Context` da criação sob demanda e de Abrir pasta do dia.
+Nenhum subdiretório mensal é replicado nos dias. A prévia observa cada caminho
+relativo e distingue o estado existente; a execução revalida todo o plano.
+
+`DirectoryCreationResult` carrega listas de criados/preservados, caminho de falha
+e erro. `CreateDirectoryW` fornece o resultado atômico de cada criação, evitando
+contagens baseadas somente no estado da prévia ou em teste de existência seguido
+de criação. Um caminho existente só é contado após a verificação da barreira.
+Ancestrais são expandidos e deduplicados antes da contagem; a raiz não entra nela.
+`DirectoryCreationException` mantém o resultado parcial e continua sendo
+`IOException`, preservando o tratamento anterior. O viewmodel mostra esse resultado
+inline, sem novo pop-up; a confirmação explícita anterior à escrita permanece.
+
 Caminhos absolutos, travessia, componentes vazios, nomes reservados e fluxos
 alternativos com `:` são rejeitados nos campos relativos. A navegação lista
 apenas um nível, sob demanda. Nenhuma listagem acontece na inicialização.
@@ -71,7 +93,8 @@ A barreira abre os ancestrais com `CreateFileW`, sem seguir reparse points e sem
 compartilhar exclusão. Acesso de leitura de dados/metadados mantém o bloqueio de
 renomeação durante a operação. `GetFileInformationByHandleEx` identifica tags:
 links simbólicos, junctions e outros redirecionamentos são recusados.
-O uso de Win32 é restrito a essa validação, sem biblioteca adicional.
+O uso de Win32 se restringe a essa validação e à criação com resultado atômico,
+sem biblioteca adicional.
 Os handles são descartados ao finalizar a operação. `OPEN_NO_RECALL` é usado
 nas aberturas de validação/metadados. Uma classificação compartilhada distingue
 Local, Cloud, Junction, SymbolicLink e Unknown; somente a família Cloud Files

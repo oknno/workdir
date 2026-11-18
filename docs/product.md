@@ -42,6 +42,13 @@ atualizam ao entrar, têm duplo clique, tamanhos legíveis e locks do Office ocu
 Placeholders Cloud Files conhecidos são distinguidos de links e tags desconhecidas;
 acesso a conteúdo online depende de ação explícita e disponibilidade do Windows.
 
+## Adequação 02.2
+
+A adequação 02.2 permite geração mensal, diária sob demanda ou todos os dias de
+um mês. Campos mínimos seguem o modo, com prévia relativa e resultado textual
+efetivo de criados/preservados, inclusive falhas parciais. Templates antigos mantêm
+a escolha operacional anterior, sem regravação ou migração automática.
+
 ## MVP futuro
 
 Pesquisa; resumos diários em Markdown; tags; navegação documental por datas;

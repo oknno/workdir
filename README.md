@@ -5,6 +5,7 @@ local e offline, com o sistema de arquivos como fonte de verdade, sem banco de d
 ou telemetria. A Sprint 02 acrescenta templates, organização de diretórios,
 exploração e salvamento assistido por cópia. A adequação 02.1 simplifica a operação
 e distingue placeholders Cloud Files de redirecionamentos inseguros.
+A Sprint 02.2 acrescenta modos de geração temporal e resultado efetivo de criação.
 
 ## Requisitos e execução
 
@@ -32,14 +33,19 @@ O caminho exibido pode ser selecionado e copiado.
 1. Em **Templates**, use Novo template, informe nome, destino relativo e uma
    subpasta por linha. Escolha o destino visualmente ou informe um caminho relativo.
    Configure o padrão temporal, idioma dos meses e subpasta diária, se desejado.
+   Selecione o modo: `MONTHLY`, `DAILY_ON_DEMAND` ou `DAILY_FULL_MONTH`.
    Salvar um template não cria nem reorganiza pastas existentes.
 2. **Hoje** exibe a data atual, contextos e pastas relevantes existentes. Use
-   **Criar estrutura** para exibir o formulário. Informe o mês `AAAA-MM` ou a data
-   `AAAA-MM-DD`, prepare a prévia e use Criar diretórios. A confirmação mostra os
-   caminhos completos, incluindo pais necessários. Pastas existentes são preservadas.
+   **Criar estrutura** para exibir o formulário. `MONTHLY` e `DAILY_FULL_MONTH`
+   pedem ano/mês (`AAAA-MM`); `DAILY_ON_DEMAND` pede data (`AAAA-MM-DD`). Use a ação
+   única Prévia e depois Criar diretórios. A prévia e a confirmação mostram caminhos
+   relativos, incluindo pais necessários, com `[EXISTE]` ou `[CRIAR]`.
+   Pastas existentes são preservadas.
    Com padrão temporal vazio, a prévia mensal usa o destino base. A diária acrescenta
-   somente a data solicitada, sem gerar os outros dias do mês. Subdiretórios do
-   template são aplicados somente na criação mensal, nunca replicados no dia.
+   somente a data solicitada em `DAILY_ON_DEMAND`. `DAILY_FULL_MONTH` cria todos
+   os dias corridos do mês, inclusive finais de semana e feriados, respeitando
+   anos bissextos. Subdiretórios do template são aplicados somente em `MONTHLY`,
+   nunca replicados nos dias.
 3. **Explorar** carrega o diretório atual ao entrar na área; Ir/atualizar mantém
    a atualização manual. Abra itens com duplo clique ou Abrir seleção;
    Anterior percorre o histórico e Pasta acima
@@ -63,6 +69,16 @@ ou `es-ES`. A subpasta diária é relativa ao período e recebe a data ISO ao fi
 por exemplo `Diario/2026-11-18`. Ela também aceita os mesmos quatro tokens.
 Templates JSON antigos continuam funcionando: `Monthly: true` equivale a
 `{year}-{month}`; `false`, a nenhum período. Nenhuma pasta física é migrada.
+O novo campo `CreationMode` é opcional. Ausente ou nulo mantém a escolha anterior
+mensal/diária na tela Hoje, inicialmente diária como antes. O item LEGADO no
+seletor preserva esse estado; só escolher um dos três modos e salvar o template
+fixa seu comportamento. Nenhum modo é gravado automaticamente ao carregar JSON.
+
+O resultado da criação aparece na própria tela: `[OK]` com quantidade criada,
+estrutura já existente ou criados/preservados. A contagem inclui todos os caminhos
+únicos do plano sob o workspace, inclusive pais, sem contar a raiz do workspace.
+Uma falha parcial exibe `[ERROR]`, os diretórios já criados e a falha encontrada;
+essas pastas permanecem, sem rollback destrutivo. Não há pop-up adicional de resultado.
 
 O padrão inicial é `{date}_{subject}_{description}`; o resultado inclui a extensão
 original. Acentos e caracteres incompatíveis são normalizados na sugestão. Nomes
@@ -119,6 +135,7 @@ temporárias. Capturas da interface são gravadas em `artifacts/`, ignorado pelo
 - [Resultado e evidências da Sprint 01](docs/sprint-01-result.md)
 - [Resultado e evidências da Sprint 02](docs/sprint-02-result.md)
 - [Resultado e evidências da Sprint 02.1](docs/sprint-02-1-result.md)
+- [Resultado e evidências da Sprint 02.2](docs/sprint-02-2-result.md)
 
 Pesquisa avançada, diário, tags e comandos internos permanecem fora desta sprint.
 Distribuição self-contained Windows x64 será tratada na Sprint 04.
