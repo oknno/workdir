@@ -141,6 +141,7 @@ internal static class Program
             Sprint02Tests.Run(Path.Combine(root, "sprint02"), Test);
             Sprint021Tests.Run(Path.Combine(root, "sprint021"), Test);
             DailyStructureTests.Run(Path.Combine(root, "daily-separation"), Test);
+            TemporalGenerationTests.Run(Path.Combine(root, "temporal-generation"), Test);
         }
         finally
         {

@@ -24,11 +24,15 @@
                         </StackPanel>
                         <StackPanel Visibility="{Binding ShowStructure, Converter={StaticResource VisibleWhenTrue}}" Margin="0,12,0,0">
                         <TextBlock Text="&gt; criar estrutura" Foreground="#A3D6B5"/>
+                        <TextBlock Text="{Binding CreationModeLabel}" Foreground="#9CA9A1"/>
+                        <ListBox x:Name="LegacyModeSelector" ItemsSource="{Binding LegacyModes}" SelectedItem="{Binding LegacyMode}"
+                                 DisplayMemberPath="Label" MaxHeight="60" Visibility="{Binding IsLegacyTemplate, Converter={StaticResource VisibleWhenTrue}}"/>
                         <WrapPanel>
-                            <StackPanel Width="140"><TextBlock Text="Mês (AAAA-MM)"/><TextBox Text="{Binding ContextMonth, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
-                            <Button Content="Prévia _mensal" Command="{Binding PreviewMonthCommand}" VerticalAlignment="Bottom"/>
-                            <StackPanel Width="155"><TextBlock Text="Data (AAAA-MM-DD)"/><TextBox Text="{Binding ContextDate, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
-                            <Button Content="Prévia _diária" Command="{Binding PreviewDayCommand}" VerticalAlignment="Bottom"/>
+                            <StackPanel x:Name="CreationMonthFields" Width="140" Visibility="{Binding NeedsCreationMonth, Converter={StaticResource VisibleWhenTrue}}">
+                                <TextBlock Text="Ano e mês (AAAA-MM)"/><TextBox Text="{Binding ContextMonth, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                            <StackPanel x:Name="CreationDateFields" Width="155" Visibility="{Binding NeedsCreationDate, Converter={StaticResource VisibleWhenTrue}}">
+                                <TextBlock Text="Data (AAAA-MM-DD)"/><TextBox Text="{Binding ContextDate, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                            <Button x:Name="PreviewStructureButton" Content="Prévia" Command="{Binding PreviewStructureCommand}" VerticalAlignment="Bottom"/>
                             <Button Content="Criar diretórios…" Command="{Binding CreateDirectoriesCommand}" VerticalAlignment="Bottom"/>
                         </WrapPanel>
                         <TextBox Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="150" VerticalScrollBarVisibility="Auto"/>
@@ -67,6 +71,10 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="Nome"/><TextBox Text="{Binding TemplateName, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="Modo de criação"/>
+                        <ListBox x:Name="CreationModeSelector" ItemsSource="{Binding CreationModes}" SelectedItem="{Binding TemplateMode}"
+                                 DisplayMemberPath="Label" Height="100"/>
+                        <TextBlock Text="LEGADO mantém o comportamento anterior; escolha um modo e salve para fixá-lo." Foreground="#9CA9A1"/>
                         <TextBlock Text="Destino relativo ao workspace"/>
                         <DockPanel><Button Content="Escolher pasta…" Command="{Binding PickTemplateDestinationCommand}" DockPanel.Dock="Right"/>
                             <TextBox Text="{Binding TemplateDestination, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
@@ -150,7 +158,8 @@
                 </StackPanel></ScrollViewer>
             </TabItem>
         </TabControl>
-        <TextBlock Grid.Row="1" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,10,0,0"
-                   AutomationProperties.LiveSetting="Polite"/>
+        <ScrollViewer Grid.Row="1" MaxHeight="200" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+        </ScrollViewer>
     </Grid>
 </UserControl>
