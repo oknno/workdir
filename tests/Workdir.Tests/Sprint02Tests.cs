@@ -361,7 +361,7 @@ internal static class Sprint02Tests
             Check(vm.Message.Contains("prévia"));
             Check(!File.Exists(Path.Combine(destination, "antes.PDF")) && !File.Exists(Path.Combine(destination, "depois.PDF")));
         });
-        test("S02 Tela completa abre com cinco áreas e controles funcionais", () =>
+        test("S02 Tela completa preserva áreas e controles funcionais", () =>
         {
             var settings = new SettingsService(Path.Combine(config, "settings.json"));
             Check(settings.Save(workspace).IsReady);
@@ -373,7 +373,7 @@ internal static class Sprint02Tests
                 window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
                 var view = FindChild<OrganizationView>(window)!;
                 var tabs = (TabControl)view.FindName("NavigationTabs");
-                Check(tabs.Items.Count == 5);
+                Check(tabs.Items.Count == 7);
                 vm.SelectedTemplate = vm.Templates.Single();
                 vm.ContextDate = "2028-03-18";
                 vm.Source = source;
